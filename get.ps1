@@ -1,5 +1,6 @@
 # get.ps1 - the one command for a new project on Windows. Paste in PowerShell (not as administrator):
 #   irm https://raw.githubusercontent.com/GlobalLogic-a-Hitachi-Company/get-program-starter/main/get.ps1 | iex
+# To join a project that exists: $env:JOIN_PROJECT='owner/repository'; and then the same command.
 # Installs WSL (Windows' own Linux) with Ubuntu when missing, then runs get.sh in it. Safe to run again:
 # after the restart that Windows needs, paste the same command. Holds no secrets.
 
@@ -15,6 +16,11 @@ function Get-StarterUbuntu {
 function Install-ProgramStarter {
     $url = 'https://raw.githubusercontent.com/GlobalLogic-a-Hitachi-Company/get-program-starter/main/get.sh'
     $env:WSL_UTF8 = '1'
+    $join = @()
+    if ($env:JOIN_PROJECT) {
+        if ($env:JOIN_PROJECT -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { Write-Host 'Give the project as owner/repository.' -ForegroundColor Yellow; return }
+        $join = @('--join', $env:JOIN_PROJECT)
+    }
 
     $null | & wsl.exe --status *> $null
     if ($LASTEXITCODE -ne 0) {
@@ -70,7 +76,7 @@ function Install-ProgramStarter {
 
     & wsl.exe -d $distro --cd '~' --exec curl -fsSL $url -o /tmp/get-program-starter.sh
     if ($LASTEXITCODE -ne 0) { Write-Host 'The installer could not be downloaded. Check your internet connection (or VPN) and paste the same command again.' -ForegroundColor Yellow; return }
-    & wsl.exe -d $distro --cd '~' --exec bash /tmp/get-program-starter.sh
+    & wsl.exe -d $distro --cd '~' --exec bash /tmp/get-program-starter.sh @join
 }
 
 Install-ProgramStarter

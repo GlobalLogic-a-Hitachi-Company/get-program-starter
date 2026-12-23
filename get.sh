@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # get.sh - the one command for a new project: signs in to GitHub, clones the starter, runs its installer.
 #   bash get.sh [<folder name>] [<address of your new, empty repository>]
-# Holds no secrets. Access is decided by GitHub: only people invited to the starter can clone it.
+#   bash get.sh --join <owner/repository>      join a project that exists: copies that project instead
+# Holds no secrets. Access is decided by GitHub: only people invited to the repository can copy it.
 set -uo pipefail
 main() {
-  local dir="${1:-}" repo="GlobalLogic-a-Hitachi-Company/program-starter" b
+  local dir="" repo="GlobalLogic-a-Hitachi-Company/program-starter" what="the starter" b
+  if [ "${1:-}" = --join ]; then
+    repo="${2:-}"; what="the project"
+    [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "Give the project as owner/repository, for example: --join my-org/my-device" >&2; return 1; }
+    dir="${repo#*/}"; set --
+  else dir="${1:-}"; fi
   local tty=/dev/null; if (: </dev/tty) 2>/dev/null; then tty=/dev/tty; fi
   if [ -z "$dir" ] && [ "$tty" = /dev/tty ]; then read -r -p "Folder name for your project [my-device]: " dir <"$tty"; fi
   dir="${dir:-my-device}"
@@ -16,6 +22,9 @@ main() {
   brew_path() { for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do if [ -x "$b" ]; then eval "$("$b" shellenv)"; return; fi; done; }
   brew_path
   if [ -e "$dir/install.sh" ] && [ -e "$dir/starter.json" ]; then
+    if [ "$what" = "the project" ] && ! git -C "$dir" remote get-url origin 2>/dev/null | grep -qE "[:/]$repo(\.git)?$"; then
+      echo "$dir already exists and is another project. Move or rename it first." >&2; return 1
+    fi
     echo "$dir is already there. Continuing its installation."
   elif [ -e "$dir" ]; then
     echo "$dir already exists and is something else. Choose another name." >&2; return 1
@@ -35,7 +44,7 @@ main() {
       gh auth login --hostname github.com --git-protocol https --web <"$tty" && gh auth setup-git || return 1
     fi
     if ! gh repo clone "$repo" "$dir"; then
-      echo "Could not copy the starter. Ask its owner to invite your GitHub account: $(gh api user -q .login 2>/dev/null)" >&2; return 1
+      echo "Could not copy $what. Ask its owner to invite your GitHub account: $(gh api user -q .login 2>/dev/null)" >&2; return 1
     fi
   fi
   bash "$dir/install.sh" ${2:+"$2"} <"$tty"
