@@ -9,6 +9,10 @@ main() {
   if [ -z "$dir" ] && [ "$tty" = /dev/tty ]; then read -r -p "Folder name for your project [my-device]: " dir <"$tty"; fi
   dir="${dir:-my-device}"
   case "$(uname -s)" in Darwin|Linux) ;; *) echo "On Windows, run this inside WSL (the Linux subsystem)." >&2; return 1 ;; esac
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    case "$PWD" in /mnt/[a-z]|/mnt/[a-z]/*) cd "$HOME" || return 1; echo "Your project goes in your Linux home folder: $HOME/$dir" ;; esac
+    if [ -z "${BROWSER:-}" ] && command -v explorer.exe >/dev/null 2>&1; then export BROWSER=explorer.exe; fi
+  fi
   brew_path() { for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do if [ -x "$b" ]; then eval "$("$b" shellenv)"; return; fi; done; }
   brew_path
   if [ -e "$dir/install.sh" ] && [ -e "$dir/starter.json" ]; then
